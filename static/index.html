@@ -10,8 +10,8 @@
 <body>
   <header>
     <h1>Lit&#8209;Gap</h1>
-    <p class="tagline">Search four scholarly databases, synthesize the literature with Claude,
-      and surface the gaps worth researching.</p>
+    <p class="tagline">Search scholarly databases, synthesize the literature with the AI model
+      of your choice, and surface the gaps worth researching.</p>
   </header>
 
   <main>
@@ -46,12 +46,12 @@
       </div>
 
       <div class="extras">
-        <label class="fulltext-toggle" title="Which Claude models run the pipeline. Balanced uses Haiku for query generation and full-text extraction and Opus for the final gap analysis — about half the cost of Highest with little quality loss where it matters.">
-          <span>Models:</span>
+        <label class="fulltext-toggle" title="Which models run the pipeline. Choose the provider (Claude, OpenAI, or Gemini) and the exact models in .env. Balanced uses the cheap model to prepare searches and mine text, and the stronger model for the final gap analysis.">
+          <span>Model tier:</span>
           <select id="quality">
-            <option value="balanced" selected>Balanced — Haiku extracts, Opus analyzes (≈½ cost)</option>
-            <option value="best">Highest quality — Opus throughout</option>
-            <option value="budget">Budget — Haiku throughout (≈⅕ cost)</option>
+            <option value="balanced" selected>Balanced — cheap model preps, strong model analyzes</option>
+            <option value="best">Highest — strong model for every step</option>
+            <option value="budget">Budget — cheap model throughout</option>
           </select>
         </label>
         <label class="fulltext-toggle" title="Fetches full texts (your Zotero PDFs first, then open access), extracts the authors' own Discussion/Limitations/Future-research statements, then searches the literature to check whether each has already been answered.">
@@ -119,7 +119,8 @@
 
   <footer>
     <p>Lit-Gap runs locally. Searches: Semantic Scholar · OpenAlex · PubMed · arXiv.
-       Analysis: Claude. Always verify gaps against full texts before committing to a project.</p>
+       Analysis: Claude, OpenAI, or Google Gemini (your choice, set in .env).
+       Always verify gaps against full texts before committing to a project.</p>
   </footer>
 
   <script src="/app.js"></script>

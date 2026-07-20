@@ -1,49 +1,25 @@
-"""Claude-powered steps: search-query generation and the gap analysis itself."""
+"""LLM-powered steps: search-query generation, full-text mining, and the gap
+analysis. The actual provider (Claude / OpenAI / Gemini) lives in app/llm.py;
+this module owns the prompts, schemas, and result validation."""
 
 from __future__ import annotations
 
 import json
-import os
 from typing import AsyncIterator
 
-import anthropic
-from anthropic import AsyncAnthropic
-
+from . import llm
 from .models import Paper, PipelineError
-
-_client: AsyncAnthropic | None = None
-
-
-def client() -> AsyncAnthropic:
-    global _client
-    if _client is None:
-        _client = AsyncAnthropic()
-    return _client
 
 
 def model() -> str:
-    """Premium model — used for the final gap analysis."""
-    return os.getenv("LITGAP_MODEL", "claude-opus-4-8")
+    """Premium model — the gap analysis (step 3)."""
+    return llm.premium_model()
 
 
 def economy_model() -> str:
-    """Cheaper model — used for query generation and full-text mining in the
-    balanced/budget presets. Haiku 4.5 is 5x cheaper than Opus."""
-    return os.getenv("LITGAP_FAST_MODEL", "claude-haiku-4-5")
+    """Economy model — query generation + full-text mining (steps 1–2)."""
+    return llm.economy_model()
 
-
-def _thinking(model_name: str) -> dict:
-    """Adaptive thinking where supported; Haiku 4.5 doesn't accept it."""
-    if "haiku" in model_name:
-        return {}
-    return {"thinking": {"type": "adaptive"}}
-
-
-AUTH_HELP = (
-    "Could not authenticate with the Anthropic API. Add your API key to the .env file "
-    "(ANTHROPIC_API_KEY=sk-ant-...) — create one at https://platform.claude.com/settings/keys — "
-    "then restart the server."
-)
 
 # ---------------------------------------------------------------------------
 # Step 1: turn the research question into database-appropriate search queries
@@ -81,23 +57,23 @@ QUERYGEN_SYSTEM = (
 
 
 async def generate_queries(question: str, model_name: str | None = None) -> dict:
-    try:
-        msg = await client().messages.create(
-            model=model_name or model(),
-            max_tokens=1000,
-            system=QUERYGEN_SYSTEM,
-            output_config={"format": {"type": "json_schema", "schema": QUERY_SCHEMA}},
-            messages=[{"role": "user", "content": f"Research question: {question}"}],
-        )
-    except (anthropic.AuthenticationError, TypeError):
-        # The SDK raises TypeError when it finds no credentials at all.
-        raise PipelineError(AUTH_HELP)
-    except anthropic.APIConnectionError:
-        raise PipelineError("Could not reach the Anthropic API. Check your internet connection.")
-    text = next((b.text for b in msg.content if b.type == "text"), None)
-    if not text:
+    comp = await llm.complete_json(
+        system=QUERYGEN_SYSTEM,
+        user=f"Research question: {question}",
+        schema=QUERY_SCHEMA,
+        model=model_name or economy_model(),
+        max_tokens=1000,
+    )
+    if comp.stop == "refusal":
+        raise PipelineError("The model declined to generate search queries. Try rephrasing the question.")
+    if comp.stop == "length":
+        raise PipelineError("Query generation was cut off before finishing. Try again.")
+    if not comp.text.strip():
         raise PipelineError("Query generation returned no output. Try again.")
-    q = json.loads(text)
+    try:
+        q = json.loads(comp.text)
+    except json.JSONDecodeError:
+        raise PipelineError("Query generation returned unparseable output. Try again.")
     return {"keyword": q["keyword_query"], "pubmed": q["pubmed_query"], "arxiv": q["arxiv_query"]}
 
 
@@ -168,7 +144,7 @@ async def mine_future_research(papers: list[Paper],
                                model_name: str | None = None) -> tuple[list[dict], str | None]:
     """papers: corpus entries that have future_text.
     Returns (consolidated candidates, warning message or None)."""
-    m = model_name or model()
+    m = model_name or economy_model()
     blocks = []
     for p in papers:
         text = p.future_text or ""
@@ -181,32 +157,22 @@ async def mine_future_research(papers: list[Paper],
         f"these {len(blocks)} papers:\n\n" + "\n---\n".join(blocks)
     )
 
-    try:
-        async with client().messages.stream(
-            model=m,
-            max_tokens=12000,
-            **_thinking(m),
-            system=MINE_SYSTEM,
-            output_config={"format": {"type": "json_schema", "schema": MINE_SCHEMA}},
-            messages=[{"role": "user", "content": user_message}],
-        ) as stream:
-            final = await stream.get_final_message()
-    except (anthropic.AuthenticationError, TypeError):
-        raise PipelineError(AUTH_HELP)
-    except anthropic.RateLimitError:
-        raise PipelineError("Anthropic API rate limit hit. Wait a minute and try again.")
-    except anthropic.APIConnectionError:
-        raise PipelineError("Lost connection to the Anthropic API during full-text mining.")
+    comp = await llm.complete_json(
+        system=MINE_SYSTEM,
+        user=user_message,
+        schema=MINE_SCHEMA,
+        model=m,
+        max_tokens=12000,
+    )
 
     # Mining is best-effort — the main analysis still runs — but say so honestly.
-    if final.stop_reason == "refusal":
-        return [], "Claude declined to mine the full texts; skipping author-flagged analysis."
-    if final.stop_reason == "max_tokens":
+    if comp.stop == "refusal":
+        return [], "The model declined to mine the full texts; skipping author-flagged analysis."
+    if comp.stop == "length":
         return [], ("Full-text mining hit its output limit and was discarded; "
                     "author-flagged analysis skipped for this run.")
-    text = "".join(b.text for b in final.content if b.type == "text")
     try:
-        candidates = json.loads(text).get("candidates", [])
+        candidates = json.loads(comp.text).get("candidates", [])
     except json.JSONDecodeError:
         return [], "Full-text mining returned unparseable output; author-flagged analysis skipped."
 
@@ -417,47 +383,29 @@ async def analyze_gaps(question: str, papers: list[Paper],
         f"{_format_candidates(candidates, verification_papers)}"
     )
 
+    yield {"type": "analysis_note", "message": "The model is reading and reasoning over the corpus…"}
+
     chars_seen = 0
     last_reported = 0
-    thinking_announced = False
+    comp = None
+    async for event in llm.stream_json(system=ANALYSIS_SYSTEM, user=user_message,
+                                       schema=REPORT_SCHEMA, model=m, max_tokens=32000):
+        if event["type"] == "delta":
+            chars_seen += len(event["text"])
+            if chars_seen - last_reported >= 2000:
+                last_reported = chars_seen
+                yield {"type": "analysis_progress", "chars": chars_seen}
+        elif event["type"] == "done":
+            comp = event["completion"]
 
-    try:
-        async with client().messages.stream(
-            model=m,
-            max_tokens=32000,
-            **_thinking(m),
-            system=ANALYSIS_SYSTEM,
-            output_config={"format": {"type": "json_schema", "schema": REPORT_SCHEMA}},
-            messages=[{"role": "user", "content": user_message}],
-        ) as stream:
-            async for event in stream:
-                if event.type == "content_block_start" and event.content_block.type == "thinking":
-                    if not thinking_announced:
-                        thinking_announced = True
-                        yield {"type": "analysis_note",
-                               "message": "Claude is reading and reasoning over the corpus…"}
-                elif event.type == "content_block_delta" and event.delta.type == "text_delta":
-                    chars_seen += len(event.delta.text)
-                    if chars_seen - last_reported >= 2000:
-                        last_reported = chars_seen
-                        yield {"type": "analysis_progress", "chars": chars_seen}
-            final = await stream.get_final_message()
-    except (anthropic.AuthenticationError, TypeError):
-        raise PipelineError(AUTH_HELP)
-    except anthropic.RateLimitError:
-        raise PipelineError("Anthropic API rate limit hit. Wait a minute and try again.")
-    except anthropic.APIConnectionError:
-        raise PipelineError("Lost connection to the Anthropic API mid-analysis. Try again.")
-
-    if final.stop_reason == "refusal":
-        raise PipelineError("Claude declined to analyze this topic for safety reasons. "
+    if comp is None or comp.stop == "refusal":
+        raise PipelineError("The model declined to analyze this topic. "
                             "Try rephrasing the research question.")
-    if final.stop_reason == "max_tokens":
+    if comp.stop == "length":
         raise PipelineError("The analysis exceeded the output limit. Try analyzing fewer papers.")
 
-    text = "".join(b.text for b in final.content if b.type == "text")
     try:
-        report = json.loads(text)
+        report = json.loads(comp.text)
     except json.JSONDecodeError:
         raise PipelineError("The analysis output could not be parsed. Try again.")
 
@@ -478,5 +426,5 @@ async def analyze_gaps(question: str, papers: list[Paper],
         flagged["quotes"] = candidates[i].get("quotes", []) if i < len(candidates) else []
 
     yield {"type": "report", "report": report,
-           "usage": {"input_tokens": final.usage.input_tokens,
-                     "output_tokens": final.usage.output_tokens}}
+           "usage": {"input_tokens": comp.input_tokens,
+                     "output_tokens": comp.output_tokens}}

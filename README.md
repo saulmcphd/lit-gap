@@ -40,9 +40,8 @@ Two integrations enrich all of this:
 
 ## Setup (one time)
 
-Requirements: Python 3.10+ and either an
-[Anthropic API key](https://platform.claude.com/settings/keys) or a Claude
-subscription you can sign into with `ant auth login`.
+Requirements: Python 3.10+ and an API key for one AI provider — **Anthropic
+(Claude)**, **OpenAI**, or **Google Gemini** (see [Providers & models](#providers--models)).
 
 ```powershell
 cd lit-gap
@@ -54,18 +53,40 @@ cd lit-gap
 > `powershell -ExecutionPolicy Bypass -File .\run.ps1`
 
 The first run creates a `.venv`, installs dependencies, copies `.env.example` to
-`.env`, and opens the app in your browser. Then authenticate with Claude one of
-two ways and restart `run.ps1`:
-
-- **API key** — paste it into `.env`: `ANTHROPIC_API_KEY=sk-ant-...`, or
-- **Claude subscription** — run `ant auth login` and leave the key commented out.
+`.env`, and opens the app in your browser. Then open `.env`, set `LLM_PROVIDER`,
+paste that provider's API key, and restart `run.ps1`.
 
 Optional `.env` settings:
 
 - `CONTACT_EMAIL` — sent to OpenAlex/PubMed as a courtesy; gets you faster,
   more reliable rate limits.
 - `S2_API_KEY` — Semantic Scholar key for higher limits (free to request).
-- `LITGAP_MODEL` — defaults to `claude-opus-4-8`.
+- `LITGAP_MODEL` / `LITGAP_FAST_MODEL` — override the models (see below).
+
+## Providers & models
+
+Set `LLM_PROVIDER` to `anthropic`, `openai`, or `gemini`, and provide the matching
+key (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY`). Claude also accepts
+an `ant auth login` profile instead of a key. Only the selected provider's key is read.
+
+The app makes three calls. Two are cheap and easy — search-query generation and
+full-text mining — and use `LITGAP_FAST_MODEL`. The third, the gap analysis, is the
+judgment-heavy step and uses `LITGAP_MODEL`. Leave both blank to use these
+cost-conscious defaults (all comfortably under ~$0.50 per report):
+
+| Provider | Fast model (query gen + mining) | Analysis model |
+|---|---|---|
+| `anthropic` | `claude-haiku-4-5` | `claude-sonnet-5` (set `LITGAP_MODEL=claude-opus-4-8` for max quality) |
+| `openai` | `gpt-5.4-mini` | `gpt-5.6-luna` |
+| `gemini` | `gemini-2.5-flash-lite` | `gemini-2.5-pro` |
+
+Model names and prices change often — `.env.example` lists current picks and cheaper
+alternatives; verify IDs at the provider if a call reports an unknown model. The
+literature searches and full-text downloads themselves are always free.
+
+> OpenAI and Gemini go through the OpenAI SDK (Gemini via its OpenAI-compatible
+> endpoint, which is in beta). If a specific model rejects the request, try the
+> provider's flagship chat model or check your account's model access.
 
 ## Everyday use
 
@@ -79,20 +100,23 @@ Claude reading the corpus.
 
 ## Cost
 
-Each report makes up to three Claude calls (query generation, future-research
-mining, gap analysis). The **Models** selector in the UI controls the cost:
+Each report makes up to three model calls (query generation, future-research
+mining, gap analysis). The **Model tier** selector in the UI controls which of your
+two configured models runs each step:
 
-| Preset | Query gen + mining | Gap analysis | Typical cost/report (80 papers, full-text on) |
-|---|---|---|---|
-| Highest quality | Opus 4.8 | Opus 4.8 | ~$0.50–$1.20 |
-| **Balanced** (default) | Haiku 4.5 | Opus 4.8 | ~$0.25–$0.60 |
-| Budget | Haiku 4.5 | Haiku 4.5 | ~$0.10–$0.25 |
+| Tier | Query gen + mining | Gap analysis |
+|---|---|---|
+| Highest | analysis model | analysis model |
+| **Balanced** (default) | fast model | analysis model |
+| Budget | fast model | fast model |
 
-Haiku 4.5 is $1/$5 per million tokens vs Opus 4.8's $5/$25. Mining reads the
-most input tokens, so moving it to Haiku captures most of the saving; the final
-gap analysis is the judgment-heavy step, which Balanced keeps on Opus. Override
-the underlying models with `LITGAP_MODEL` / `LITGAP_FAST_MODEL` in `.env`.
-The literature searches and full-text downloads themselves are free.
+Mining reads the most input tokens, so running it on the cheap **fast model**
+captures most of the saving; the judgment-heavy gap analysis is what Balanced keeps
+on the stronger **analysis model**. Which models those are depends on `LLM_PROVIDER`
+and the `LITGAP_MODEL` / `LITGAP_FAST_MODEL` overrides — see
+[Providers & models](#providers--models). With the default picks a full report
+(80 papers, full-text mining on) runs well under ~$0.50 on any provider, and a few
+cents on the cheapest models. The literature searches and full-text downloads are free.
 
 ## Troubleshooting
 
