@@ -16,11 +16,13 @@
 
   <main>
     <section class="card" id="ask-card">
+      <p class="ask-kicker">Frame the search</p>
       <label for="question">Research question or topic</label>
-      <textarea id="question" rows="3"
+      <textarea id="question" rows="4"
         placeholder="e.g. What is known about the effects of social media use on adolescent self-esteem?"></textarea>
+      <p class="field-hint">Describe a topic or paste a specific question — the more precise the phrasing, the sharper the gaps we can surface.</p>
 
-      <div class="controls">
+      <div class="ask-actions">
         <fieldset class="sources">
           <legend>Sources</legend>
           <label><input type="checkbox" value="s2" checked> Semantic Scholar</label>
@@ -33,48 +35,55 @@
           </label>
         </fieldset>
 
-        <label class="corpus-size">Papers to analyze
-          <select id="corpus-size">
-            <option value="40">40</option>
-            <option value="60">60</option>
-            <option value="80" selected>80</option>
-            <option value="100">100</option>
-          </select>
-        </label>
-
         <button id="go">Find the gaps</button>
       </div>
 
-      <div class="extras">
-        <label class="fulltext-toggle" title="Which models run the pipeline. Choose the provider (Claude, OpenAI, or Gemini) and the exact models in .env. Balanced uses the cheap model to prepare searches and mine text, and the stronger model for the final gap analysis.">
-          <span>Model tier:</span>
-          <select id="quality">
-            <option value="balanced" selected>Balanced — cheap model preps, strong model analyzes</option>
-            <option value="best">Highest — strong model for every step</option>
-            <option value="budget">Budget — cheap model throughout</option>
-          </select>
-        </label>
-        <label class="fulltext-toggle" title="Fetches full texts (your Zotero PDFs first, then open access), extracts the authors' own Discussion/Limitations/Future-research statements, then searches the literature to check whether each has already been answered.">
-          <input type="checkbox" id="fulltext" checked>
-          Mine full texts for author-flagged future research (validated against the literature)
-        </label>
-        <label class="fulltext-toggle" title="Fetches scite.ai Smart Citation tallies per paper: how many citing papers support vs contradict its claims. Contradicted findings are strong gap signals.">
-          <input type="checkbox" id="scite" checked>
-          Enrich with scite citation contexts (supporting / contradicting)
-        </label>
-        <label class="fulltext-toggle zotero-row hidden" id="zotero-row"
-               title="Adds a Zotero collection's papers to the corpus. Independently of this, any corpus paper found in your library will have its PDF used for full-text mining.">
-          <span>Zotero collection:</span>
-          <select id="zotero-collection"><option value="">(none — library PDFs still used)</option></select>
-        </label>
-        <div class="zotero-hint hidden muted" id="zotero-hint"></div>
-      </div>
+      <details class="advanced">
+        <summary>Advanced options</summary>
+        <div class="advanced-body">
+          <label class="corpus-size">Papers to analyze
+            <select id="corpus-size">
+              <option value="40">40</option>
+              <option value="60">60</option>
+              <option value="80" selected>80</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+
+          <label class="fulltext-toggle" title="Which models run the pipeline. Choose the provider (Claude, OpenAI, or Gemini) and the exact models in .env. Balanced uses the cheap model to prepare searches and mine text, and the stronger model for the final gap analysis.">
+            <span>Model tier:</span>
+            <select id="quality">
+              <option value="balanced" selected>Balanced — cheap model preps, strong model analyzes</option>
+              <option value="best">Highest — strong model for every step</option>
+              <option value="budget">Budget — cheap model throughout</option>
+            </select>
+          </label>
+          <label class="fulltext-toggle" title="Fetches full texts (your Zotero PDFs first, then open access), extracts the authors' own Discussion/Limitations/Future-research statements, then searches the literature to check whether each has already been answered.">
+            <input type="checkbox" id="fulltext" checked>
+            Mine full texts for author-flagged future research (validated against the literature)
+          </label>
+          <label class="fulltext-toggle" title="Fetches scite.ai Smart Citation tallies per paper: how many citing papers support vs contradict its claims. Contradicted findings are strong gap signals.">
+            <input type="checkbox" id="scite" checked>
+            Enrich with scite citation contexts (supporting / contradicting)
+          </label>
+          <label class="fulltext-toggle zotero-row hidden" id="zotero-row"
+                 title="Adds a Zotero collection's papers to the corpus. Independently of this, any corpus paper found in your library will have its PDF used for full-text mining.">
+            <span>Zotero collection:</span>
+            <select id="zotero-collection"><option value="">(none — library PDFs still used)</option></select>
+          </label>
+          <div class="zotero-hint hidden muted" id="zotero-hint"></div>
+        </div>
+      </details>
     </section>
 
     <section class="card hidden" id="progress-card">
       <div class="progress-header">
         <h2>Progress</h2>
         <button id="cancel" type="button" class="secondary hidden">Cancel</button>
+      </div>
+      <div id="step-indicator" class="step-indicator hidden">
+        <span class="step-count">Step 0 of 0</span>
+        <span class="step-track"><span class="step-fill"></span></span>
       </div>
       <ul id="stages" aria-live="polite"></ul>
       <div id="log" aria-live="polite"></div>

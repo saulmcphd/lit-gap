@@ -63,6 +63,22 @@ function resetProgress(withFulltext, withScite) {
     ul.appendChild(li);
   }
   $("#log").innerHTML = "";
+  $("#step-indicator").classList.remove("hidden");
+  updateStepIndicator();
+}
+
+// "Step N of M" bar: N is the running (or last-finished) stage; the fill tracks
+// how many stages have finished (done / skipped / error).
+function updateStepIndicator() {
+  const el = $("#step-indicator");
+  if (!el) return;
+  const lis = [...document.querySelectorAll("#stages li")];
+  const total = lis.length;
+  const finished = lis.filter((li) => ["done", "skipped", "error"].includes(li.className)).length;
+  const runningIdx = lis.findIndex((li) => li.className === "running");
+  const current = runningIdx >= 0 ? runningIdx + 1 : finished;
+  el.querySelector(".step-count").textContent = `Step ${current} of ${total}`;
+  el.querySelector(".step-fill").style.width = total ? `${(finished / total) * 100}%` : "0%";
 }
 
 function setStage(stage, state, message) {
@@ -72,6 +88,7 @@ function setStage(stage, state, message) {
   if (message) li.querySelector(".stage-label").textContent = message;
   const stateEl = li.querySelector(".stage-state");
   if (stateEl) stateEl.textContent = STAGE_STATE_WORDS[state] || state;
+  updateStepIndicator();
 }
 
 function logLine(text, cls = "") {
@@ -224,6 +241,7 @@ function setStageError() {
     const s = running.querySelector(".stage-state");
     if (s) s.textContent = "Error";
   }
+  updateStepIndicator();
 }
 
 function cancelRun() {
@@ -235,6 +253,7 @@ function cancelRun() {
     const s = running.querySelector(".stage-state");
     if (s) s.textContent = "Cancelled";
   }
+  updateStepIndicator();
   logLine("Run cancelled. The server stops shortly after the connection closes.", "warn");
 }
 

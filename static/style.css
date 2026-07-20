@@ -58,7 +58,10 @@ main { max-width: 880px; margin: 0 auto; padding: 16px 24px 48px; }
 
 h2, h3 { font-family: var(--serif); margin-top: 0; }
 .muted { color: var(--muted); font-weight: normal; font-size: 0.85em; }
-.hidden { display: none; }
+/* !important so `hidden` always wins over more specific display rules
+   (e.g. `.sources label { display: inline-flex }` on the Mendeley chip, or the
+   flex layout of `.step-indicator`). */
+.hidden { display: none !important; }
 
 /* ---- form ---- */
 #ask-card label { font-weight: 600; display: block; margin-bottom: 6px; }
@@ -306,4 +309,67 @@ textarea:focus-visible {
   .badge.impact-high { background: #7c2d3a; }
   .author-quote { color: #cfcabf; }
   #log .warn { color: #d3a24e; }
+}
+
+/* ---- Ask screen: kicker, hint, actions row, advanced disclosure ---- */
+.ask-kicker {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 8px;
+}
+.field-hint { font-size: 0.85rem; color: var(--muted); margin: 8px 0 0; }
+
+.ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 16px;
+}
+.ask-actions .sources { flex: 1 1 auto; }
+.ask-actions #go { flex: 0 0 auto; }
+
+.advanced { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 4px; }
+.advanced > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.advanced > summary::-webkit-details-marker { display: none; }
+.advanced > summary::before {
+  content: "▸";
+  font-size: 0.8em;
+  transition: transform 0.15s ease;
+}
+.advanced[open] > summary::before { transform: rotate(90deg); }
+.advanced-body { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+
+/* ---- Progress: "Step N of M" indicator ---- */
+.step-indicator { display: flex; align-items: center; gap: 12px; margin: 2px 0 12px; }
+.step-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.step-track { flex: 1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.step-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-fill { transition: none; }
 }
