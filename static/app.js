@@ -293,7 +293,7 @@ function renderReport() {
         <span class="badge type-${escapeHtml(g.gap_type)}">${escapeHtml(GAP_TYPE_LABELS[g.gap_type] || g.gap_type)}</span>
         <span class="badge impact-${escapeHtml(g.impact)}">${escapeHtml(g.impact)} impact</span>
       </div>
-      <div>${escapeHtml(g.description)}</div>
+      <div class="gap-desc">${escapeHtml(g.description)}</div>
       <div class="evidence">
         <span class="label">Evidence from the corpus</span>
         ${escapeHtml(g.evidence)} ${citeChips(g.supporting_paper_ids)}
@@ -346,6 +346,33 @@ function renderReport() {
     return `<li id="ref-${p.id}" value="${p.id}">${title}<br>
       <span class="ref-meta">${escapeHtml(meta)}${escapeHtml(cites)} · ${escapeHtml(p.source)}${tags}${sciteTag}</span></li>`;
   }).join("");
+
+  // ---- summary strip (four stat tiles, computed from the data) ----
+  const highImpact = (report.gaps || []).filter((g) => g.impact === "high").length;
+  const contradicted = papers.filter((p) => p.scite && p.scite.contradicting >= 2).length;
+  const tiles = [
+    [(report.gaps || []).length, "Gaps identified"],
+    [highImpact, "High-impact"],
+    [papers.length, "Papers analyzed"],
+    [contradicted, "Contradicted findings"],
+  ];
+  $("#report-summary").innerHTML = tiles.map(([value, label]) => `
+    <div class="stat-tile">
+      <span class="stat-value">${value}</span>
+      <span class="stat-label">${label}</span>
+    </div>`).join("");
+
+  // ---- sticky table of contents (author-flagged link only when present) ----
+  const tocItems = [
+    ["sec-overview", "State of the field"],
+    ["sec-themes", "Major themes"],
+    ["sec-gaps", "Identified gaps"],
+    ...(flagged.length ? [["sec-author-gaps", "Author-flagged"]] : []),
+    ["sec-limitations", "Limitations"],
+    ["sec-references", "Corpus"],
+  ];
+  $("#report-toc").innerHTML = tocItems
+    .map(([id, label]) => `<a class="toc-link" href="#${id}">${label}</a>`).join("");
 
   $("#report-section").classList.remove("hidden");
   $("#report-section").scrollIntoView({ behavior: "smooth" });

@@ -95,31 +95,39 @@
         <button id="export" class="secondary">Download as Markdown</button>
       </div>
 
-      <div class="card">
+      <!-- summary strip: four stat tiles, filled by renderReport() -->
+      <div id="report-summary" class="report-summary"></div>
+
+      <!-- sticky in-page table of contents, filled by renderReport() -->
+      <nav id="report-toc" class="report-toc" aria-label="Report sections"></nav>
+
+      <div class="card" id="sec-overview">
         <h3>State of the field</h3>
         <div id="overview"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sec-themes">
         <h3>Major themes</h3>
         <div id="themes"></div>
       </div>
 
-      <h3 class="gaps-heading">Identified gaps</h3>
-      <div id="gaps"></div>
+      <div id="sec-gaps">
+        <h3 class="gaps-heading">Identified gaps</h3>
+        <div id="gaps"></div>
+      </div>
 
       <div id="author-gaps-block" class="hidden">
-        <h3 class="gaps-heading">Author-flagged future research
+        <h3 class="gaps-heading" id="sec-author-gaps">Author-flagged future research
           <span class="muted">— what the papers themselves call for, checked against the literature</span></h3>
         <div id="author-gaps"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sec-limitations">
         <h3>Limitations of this analysis</h3>
         <div id="limitations"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sec-references">
         <h3>Corpus analyzed <span id="ref-count" class="muted"></span></h3>
         <ol id="references"></ol>
       </div>
