@@ -249,3 +249,61 @@ footer { max-width: 880px; margin: 0 auto; padding: 0 24px 40px; color: var(--mu
   h1 { font-size: 2rem; }
   .controls { align-items: stretch; flex-direction: column; }
 }
+
+/* ---- progress header + cancel + accessible state text ---- */
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.progress-header h2 { margin: 0; }
+#cancel { padding: 7px 16px; font-size: 0.85rem; }
+
+#stages li .stage-label { flex: 1 1 auto; min-width: 0; }
+.stage-state {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+#stages li.running .stage-state { color: var(--accent); }
+#stages li.done .stage-state { color: var(--ok); }
+#stages li.error .stage-state { color: #b3261e; }
+
+/* ---- keyboard focus: a clear ring on every interactive control ---- */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- respect "reduce motion" ---- */
+@media (prefers-reduced-motion: reduce) {
+  #stages li.running .dot { animation: none; }
+}
+
+/* ---- dark mode: remap the same tokens so the whole UI follows ---- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17191f;
+    --card: #212430;
+    --ink: #e7e4dd;
+    --muted: #a29e95;
+    --line: #333744;
+    --accent: #e29aa6;        /* lightened burgundy for contrast on dark */
+    --accent-soft: #3b2b30;
+    --ok: #74c39a;
+  }
+  textarea, select { background: #1b1d25; color: var(--ink); }
+  .badge.impact-high { background: #7c2d3a; }
+  .author-quote { color: #cfcabf; }
+  #log .warn { color: #d3a24e; }
+}

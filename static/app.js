@@ -40,6 +40,12 @@ function citeChips(ids) {
 
 // ---------------------------------------------------------------- progress UI
 
+// Text label per state — shown next to the colour dot so progress is legible to
+// screen readers (and anyone who can't distinguish the dot colours), not colour-only.
+const STAGE_STATE_WORDS = {
+  running: "Running", done: "Done", skipped: "Skipped", error: "Error",
+};
+
 function resetProgress(withFulltext, withScite) {
   const ul = $("#stages");
   ul.innerHTML = "";
@@ -52,7 +58,8 @@ function resetProgress(withFulltext, withScite) {
   for (const [key, label] of stages) {
     const li = document.createElement("li");
     li.id = `stage-${key}`;
-    li.innerHTML = `<span class="dot"></span><span class="stage-label">${escapeHtml(label)}</span>`;
+    li.innerHTML = `<span class="dot"></span><span class="stage-label">${escapeHtml(label)}</span>` +
+      `<span class="stage-state">Pending</span>`;
     ul.appendChild(li);
   }
   $("#log").innerHTML = "";
@@ -63,6 +70,8 @@ function setStage(stage, state, message) {
   if (!li) return;
   li.className = state;
   if (message) li.querySelector(".stage-label").textContent = message;
+  const stateEl = li.querySelector(".stage-state");
+  if (stateEl) stateEl.textContent = STAGE_STATE_WORDS[state] || state;
 }
 
 function logLine(text, cls = "") {
@@ -95,6 +104,7 @@ function startRun() {
   $("#go").textContent = "Working…";
   $("#report-section").classList.add("hidden");
   $("#progress-card").classList.remove("hidden");
+  $("#cancel").classList.remove("hidden");
   resetProgress(withFulltext, withScite);
 
   const params = new URLSearchParams({
@@ -121,6 +131,7 @@ function startRun() {
 
 function finishRun() {
   if (eventSource) { eventSource.close(); eventSource = null; }
+  $("#cancel").classList.add("hidden");
   $("#go").disabled = false;
   $("#go").textContent = "Find the gaps";
 }
@@ -208,7 +219,23 @@ function handleEvent(ev) {
 
 function setStageError() {
   const running = document.querySelector("#stages li.running");
-  if (running) running.className = "error";
+  if (running) {
+    running.className = "error";
+    const s = running.querySelector(".stage-state");
+    if (s) s.textContent = "Error";
+  }
+}
+
+function cancelRun() {
+  if (!eventSource) return;  // nothing running
+  finishRun();               // closes the stream; the server stops at its next yield
+  const running = document.querySelector("#stages li.running");
+  if (running) {
+    running.className = "skipped";
+    const s = running.querySelector(".stage-state");
+    if (s) s.textContent = "Cancelled";
+  }
+  logLine("Run cancelled. The server stops shortly after the connection closes.", "warn");
 }
 
 // ------------------------------------------------------------------ rendering
@@ -417,6 +444,7 @@ loadMendeleyStatus();
 // -------------------------------------------------------------------- wire up
 
 $("#go").addEventListener("click", startRun);
+$("#cancel").addEventListener("click", cancelRun);
 $("#export").addEventListener("click", download);
 $("#question").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) startRun();

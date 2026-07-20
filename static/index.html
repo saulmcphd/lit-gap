@@ -72,9 +72,12 @@
     </section>
 
     <section class="card hidden" id="progress-card">
-      <h2>Progress</h2>
-      <ul id="stages"></ul>
-      <div id="log"></div>
+      <div class="progress-header">
+        <h2>Progress</h2>
+        <button id="cancel" type="button" class="secondary hidden">Cancel</button>
+      </div>
+      <ul id="stages" aria-live="polite"></ul>
+      <div id="log" aria-live="polite"></div>
     </section>
 
     <section class="hidden" id="report-section">
