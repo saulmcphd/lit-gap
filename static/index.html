@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lit-Gap — Research Gap Finder</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔬</text></svg>">
+</head>
+<body>
+  <header>
+    <h1>Lit&#8209;Gap</h1>
+    <p class="tagline">Search four scholarly databases, synthesize the literature with Claude,
+      and surface the gaps worth researching.</p>
+  </header>
+
+  <main>
+    <section class="card" id="ask-card">
+      <label for="question">Research question or topic</label>
+      <textarea id="question" rows="3"
+        placeholder="e.g. What is known about the effects of social media use on adolescent self-esteem?"></textarea>
+
+      <div class="controls">
+        <fieldset class="sources">
+          <legend>Sources</legend>
+          <label><input type="checkbox" value="s2" checked> Semantic Scholar</label>
+          <label><input type="checkbox" value="openalex" checked> OpenAlex</label>
+          <label><input type="checkbox" value="pubmed" checked> PubMed</label>
+          <label><input type="checkbox" value="arxiv" checked> arXiv</label>
+          <label id="mendeley-label" class="hidden"
+                 title="Searches the local database of your Mendeley Reference Manager library — no export needed.">
+            <input type="checkbox" value="mendeley"> My Mendeley library <span id="mendeley-count"></span>
+          </label>
+        </fieldset>
+
+        <label class="corpus-size">Papers to analyze
+          <select id="corpus-size">
+            <option value="40">40</option>
+            <option value="60">60</option>
+            <option value="80" selected>80</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+
+        <button id="go">Find the gaps</button>
+      </div>
+
+      <div class="extras">
+        <label class="fulltext-toggle" title="Which Claude models run the pipeline. Balanced uses Haiku for query generation and full-text extraction and Opus for the final gap analysis — about half the cost of Highest with little quality loss where it matters.">
+          <span>Models:</span>
+          <select id="quality">
+            <option value="balanced" selected>Balanced — Haiku extracts, Opus analyzes (≈½ cost)</option>
+            <option value="best">Highest quality — Opus throughout</option>
+            <option value="budget">Budget — Haiku throughout (≈⅕ cost)</option>
+          </select>
+        </label>
+        <label class="fulltext-toggle" title="Fetches full texts (your Zotero PDFs first, then open access), extracts the authors' own Discussion/Limitations/Future-research statements, then searches the literature to check whether each has already been answered.">
+          <input type="checkbox" id="fulltext" checked>
+          Mine full texts for author-flagged future research (validated against the literature)
+        </label>
+        <label class="fulltext-toggle" title="Fetches scite.ai Smart Citation tallies per paper: how many citing papers support vs contradict its claims. Contradicted findings are strong gap signals.">
+          <input type="checkbox" id="scite" checked>
+          Enrich with scite citation contexts (supporting / contradicting)
+        </label>
+        <label class="fulltext-toggle zotero-row hidden" id="zotero-row"
+               title="Adds a Zotero collection's papers to the corpus. Independently of this, any corpus paper found in your library will have its PDF used for full-text mining.">
+          <span>Zotero collection:</span>
+          <select id="zotero-collection"><option value="">(none — library PDFs still used)</option></select>
+        </label>
+        <div class="zotero-hint hidden muted" id="zotero-hint"></div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="progress-card">
+      <h2>Progress</h2>
+      <ul id="stages"></ul>
+      <div id="log"></div>
+    </section>
+
+    <section class="hidden" id="report-section">
+      <div class="report-header">
+        <h2>Research Gap Report</h2>
+        <button id="export" class="secondary">Download as Markdown</button>
+      </div>
+
+      <div class="card">
+        <h3>State of the field</h3>
+        <div id="overview"></div>
+      </div>
+
+      <div class="card">
+        <h3>Major themes</h3>
+        <div id="themes"></div>
+      </div>
+
+      <h3 class="gaps-heading">Identified gaps</h3>
+      <div id="gaps"></div>
+
+      <div id="author-gaps-block" class="hidden">
+        <h3 class="gaps-heading">Author-flagged future research
+          <span class="muted">— what the papers themselves call for, checked against the literature</span></h3>
+        <div id="author-gaps"></div>
+      </div>
+
+      <div class="card">
+        <h3>Limitations of this analysis</h3>
+        <div id="limitations"></div>
+      </div>
+
+      <div class="card">
+        <h3>Corpus analyzed <span id="ref-count" class="muted"></span></h3>
+        <ol id="references"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Lit-Gap runs locally. Searches: Semantic Scholar · OpenAlex · PubMed · arXiv.
+       Analysis: Claude. Always verify gaps against full texts before committing to a project.</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
