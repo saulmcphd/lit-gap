@@ -11,8 +11,9 @@ if (-not (Test-Path ".venv")) {
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
     Write-Host ""
-    Write-Host "Created .env — open it and paste your ANTHROPIC_API_KEY, then re-run run.ps1" -ForegroundColor Yellow
-    Write-Host "(Get a key at https://platform.claude.com/settings/keys)" -ForegroundColor Yellow
+    Write-Host "Created .env. Authenticate with Claude one of two ways, then re-run run.ps1:" -ForegroundColor Yellow
+    Write-Host "  - API key: paste ANTHROPIC_API_KEY=sk-ant-... into .env  (https://platform.claude.com/settings/keys)" -ForegroundColor Yellow
+    Write-Host "  - Claude subscription: run 'ant auth login' and leave the key commented out" -ForegroundColor Yellow
     Write-Host ""
     notepad .env
     exit

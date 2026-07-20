@@ -40,16 +40,25 @@ Two integrations enrich all of this:
 
 ## Setup (one time)
 
-Requirements: Python 3.10+ and an [Anthropic API key](https://platform.claude.com/settings/keys).
+Requirements: Python 3.10+ and either an
+[Anthropic API key](https://platform.claude.com/settings/keys) or a Claude
+subscription you can sign into with `ant auth login`.
 
 ```powershell
 cd lit-gap
 .\run.ps1
 ```
 
+> On Windows, PowerShell blocks unsigned scripts by default. If `.\run.ps1` is
+> blocked, run it with a one-off bypass:
+> `powershell -ExecutionPolicy Bypass -File .\run.ps1`
+
 The first run creates a `.venv`, installs dependencies, copies `.env.example` to
-`.env`, and opens the app in your browser. **Edit `.env` and paste your API key**
-(`ANTHROPIC_API_KEY=sk-ant-...`), then restart `run.ps1`.
+`.env`, and opens the app in your browser. Then authenticate with Claude one of
+two ways and restart `run.ps1`:
+
+- **API key** — paste it into `.env`: `ANTHROPIC_API_KEY=sk-ant-...`, or
+- **Claude subscription** — run `ant auth login` and leave the key commented out.
 
 Optional `.env` settings:
 
@@ -84,6 +93,19 @@ most input tokens, so moving it to Haiku captures most of the saving; the final
 gap analysis is the judgment-heavy step, which Balanced keeps on Opus. Override
 the underlying models with `LITGAP_MODEL` / `LITGAP_FAST_MODEL` in `.env`.
 The literature searches and full-text downloads themselves are free.
+
+## Troubleshooting
+
+- **`.\run.ps1` won't run** ("running scripts is disabled on this system"): Windows
+  blocks unsigned scripts by default. Use a one-off bypass:
+  `powershell -ExecutionPolicy Bypass -File .\run.ps1`.
+- **Use your Claude subscription instead of an API key**: leave `ANTHROPIC_API_KEY`
+  commented out / unset in `.env`, then run `ant auth login`. The app picks up that
+  login automatically. A *blank* `ANTHROPIC_API_KEY=` line is treated as unset, so it
+  won't shadow your login.
+- **Dependencies aren't pinned to exact versions yet**, so a future release of a
+  dependency could, in principle, break a fresh install. If that happens, freeze the
+  working versions: `.\.venv\Scripts\pip freeze > requirements.txt`.
 
 ## Project layout
 

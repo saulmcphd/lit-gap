@@ -5,12 +5,20 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import pathlib
 from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
 load_dotenv()  # must run before pipeline/analysis read env vars
+
+# A blank ANTHROPIC_API_KEY (e.g. the placeholder line copied from .env.example)
+# otherwise *wins* the SDK's credential resolution and authenticates with an empty
+# key — an immediate 401 — shadowing an `ant auth login` profile / Claude
+# subscription login. Treat a blank/whitespace key as unset so the profile is used.
+if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+    os.environ.pop("ANTHROPIC_API_KEY", None)
 
 from fastapi import FastAPI, Query  # noqa: E402
 from fastapi.responses import StreamingResponse  # noqa: E402
