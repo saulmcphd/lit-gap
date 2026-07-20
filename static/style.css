@@ -387,23 +387,9 @@ textarea:focus-visible {
   #stages li.running .dot { animation: none; }
 }
 
-/* ---- dark mode: remap the same tokens so the whole UI follows ---- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #17191f;
-    --card: #212430;
-    --ink: #e7e4dd;
-    --muted: #a29e95;
-    --line: #333744;
-    --accent: #e29aa6;        /* lightened burgundy for contrast on dark */
-    --accent-soft: #3b2b30;
-    --ok: #74c39a;
-  }
-  textarea, select { background: #1b1d25; color: var(--ink); }
-  .badge.impact-high { background: #7c2d3a; }
-  .author-quote { color: #cfcabf; }
-  #log .warn { color: #d3a24e; }
-}
+/* Light-only by design: the warm "paper" theme above is the intended look, so we
+   do NOT follow the OS dark preference. (A manual light/dark toggle could re-add
+   dark on demand later.) */
 
 /* ---- Ask screen: kicker, hint, actions row, advanced disclosure ---- */
 .ask-kicker {
